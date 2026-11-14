@@ -11,7 +11,6 @@
 #include "arena_finder.h"
 #include "events.h"
 #include "commands.h"
-#include "database.h"
 #include "arena_menus.h"
 
 #include <ISmmPlugin.h>
@@ -320,20 +319,6 @@ void CS2AWPModes::AllPluginsLoaded()
     // Register commands
     RegisterCommands();
 
-    // Initialize database if configured
-    if (!IsDatabaseConfigDefault(g_Config))
-    {
-        if (DatabaseManager::Instance().Initialize(g_Config.Database))
-        {
-            DatabaseManager::Instance().CreateTables();
-            META_CONPRINTF("[CS2AWPModes] Database connected\n");
-        }
-        else
-        {
-            META_CONPRINTF("[CS2AWPModes] Warning: Database connection failed\n");
-        }
-    }
-
     // Note: Arena finding moved to round_prestart event when map entities are loaded
 
     // Hook map start for safe map name access
@@ -389,9 +374,6 @@ bool CS2AWPModes::Unload(char* error, size_t maxlen)
 
     // Unregister commands
     UnregisterCommands();
-
-    // Shutdown database
-    DatabaseManager::Instance().Shutdown();
 
     // Cleanup arena system
     if (g_pArenas)

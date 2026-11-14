@@ -5,7 +5,6 @@
 #include "arenas.h"
 #include "arena_finder.h"
 #include "config.h"
-#include "database.h"
 #include "round_type.h"
 #include <CBaseEntity.h>
 #include <CCSPlayerController.h>
@@ -835,8 +834,6 @@ void OnGameFrame(bool simulating, bool bFirstTick, bool bLastTick)
         }
     }
 
-    // Process database callbacks
-    // sql_mm handles callbacks internally
 
     // Force update clan tags every second (K4-Arenas behavior)
     if (!g_Config.Compatibility.DisableClantags && g_pArenas && curTime - g_flLastClantagUpdate >= 1.0f)
@@ -973,12 +970,6 @@ void OnClientPutInServer(int slot)
     PrintToChat(controller, "[AWP Modes] You have been added to the queue. Position: %d", (int)g_WaitingPlayers.size());
     META_CONPRINTF("[CS2AWPModes] OnClientPutInServer: done, queue size=%d\n", (int)g_WaitingPlayers.size());
 
-    // Load from database if available
-    if (DatabaseManager::Instance().IsAvailable())
-    {
-        uint64_t steamID64 = player->GetSteamID64();
-        DatabaseManager::Instance().LoadPlayer(steamID64, player);
-    }
 }
 
 void OnClientDisconnect(int slot)

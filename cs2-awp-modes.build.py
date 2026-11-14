@@ -37,7 +37,6 @@ for sdk_target in MMSPlugin.sdk_targets:
     'src/arena_finder.cpp',
     'src/commands.cpp',
     'src/events.cpp',
-    'src/database.cpp',
     'src/menus.cpp',
     'src/entitysystem_minimal.cpp',
     os.path.join(schema_dir, 'schemasystem.cpp'),
@@ -50,7 +49,6 @@ for sdk_target in MMSPlugin.sdk_targets:
     os.path.join(MMSPlugin.mms_root, 'core', 'sourcehook'),
     os.path.join(builder.sourcePath, '..', 'cs2-menus-new', 'include'),
     schema_dir,
-    os.path.join(builder.sourcePath, '..', 'sql_mm', 'src', 'public'),
   ]
 
   binary.compiler.cxxflags += [

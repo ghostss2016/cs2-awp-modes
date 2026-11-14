@@ -2,7 +2,6 @@
 #include "arena_player.h"
 #include "config.h"
 #include "weapon_model.h"
-#include "database.h"
 #include "arena_menus.h"
 #include <CCSPlayerController.h>
 #include <services.h>
@@ -99,12 +98,6 @@ void ArenaPlayer::SetAFK(bool afk)
 void ArenaPlayer::SetWeaponPreference(WeaponType type, CsItem weapon)
 {
     m_WeaponPreferences[type] = weapon;
-
-    // Save to database if available
-    if (DatabaseManager::Instance().IsAvailable() && m_uSteamID64 != 0)
-    {
-        DatabaseManager::Instance().SavePlayerWeaponPreference(m_uSteamID64, type, weapon);
-    }
 }
 
 CsItem ArenaPlayer::GetWeaponPreference(WeaponType type) const
@@ -128,7 +121,6 @@ void ArenaPlayer::AddRoundPreference(RoundType* roundType)
     }
 
     m_RoundPreferences.push_back(roundType);
-    SaveRoundPreferencesToDB();
 }
 
 void ArenaPlayer::AddRoundPreferenceNoSave(RoundType* roundType)
@@ -157,7 +149,6 @@ void ArenaPlayer::RemoveRoundPreference(RoundType* roundType)
             [roundType](RoundType* rt) { return rt->ID == roundType->ID; }),
         m_RoundPreferences.end()
     );
-    SaveRoundPreferencesToDB();
 }
 
 bool ArenaPlayer::HasRoundPreference(RoundType* roundType) const
@@ -176,19 +167,6 @@ bool ArenaPlayer::HasRoundPreference(RoundType* roundType) const
 void ArenaPlayer::ClearRoundPreferences()
 {
     m_RoundPreferences.clear();
-}
-
-void ArenaPlayer::SaveRoundPreferencesToDB()
-{
-    if (!DatabaseManager::Instance().IsAvailable() || m_uSteamID64 == 0)
-        return;
-
-    std::vector<int> roundIDs;
-    for (auto* rt : m_RoundPreferences)
-    {
-        roundIDs.push_back(rt->ID);
-    }
-    DatabaseManager::Instance().SavePlayerRoundPreferences(m_uSteamID64, roundIDs);
 }
 
 void ArenaPlayer::ResetRoundStats()

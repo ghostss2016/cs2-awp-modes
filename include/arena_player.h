@@ -118,7 +118,6 @@ public:
     void CloseMenu();
 
 private:
-    void SaveRoundPreferencesToDB();
 
     CCSPlayerController* m_pController;
     int m_iSlot;
