@@ -34,8 +34,9 @@ class CGameRules;
 
 // cs2-menus-new API
 #include <menus.h>
+#include <game_give.h>
 
-#define PLUGIN_VERSION "1.0.3-schema-health"
+#define PLUGIN_VERSION "1.0.4-game-give"
 
 // Global pointers
 extern IVEngineServer2* g_pEngine;
@@ -45,6 +46,7 @@ extern ISchemaSystem* g_pSchemaSystem;
 extern CGlobalVars* gpGlobals;
 extern IUtilsApi* g_pUtils;
 extern IPlayersApi* g_pPlayers;
+IGameGiveApi* ActiveGameGive();
 extern IMenusApi* g_pMenus;
 extern ISource2Server* g_pSource2Server;
 extern ISource2GameClients* g_pSource2GameClients;

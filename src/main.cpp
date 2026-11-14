@@ -15,6 +15,7 @@
 #include "arena_menus.h"
 
 #include <ISmmPlugin.h>
+#include <IPluginManager.h>
 #include <igameevents.h>
 #include <engine2/networkgameserverbase.h>
 #include <engine2/inetworkserverservice.h>
@@ -31,6 +32,10 @@ public:
     bool Pause(char* error, size_t maxlen) { return true; }
     bool Unpause(char* error, size_t maxlen) { return true; }
     void AllPluginsLoaded();
+    void OnPluginLoad(PluginId id) override;
+    void OnPluginPause(PluginId id) override;
+    void OnPluginUnpause(PluginId id) override;
+    void OnPluginUnload(PluginId id) override;
 
     const char* GetAuthor() { return "K4ryuu (ported by Claude)"; }
     const char* GetName() { return "CS2 AWP Modes"; }
@@ -72,6 +77,58 @@ IUtilsApi* g_pUtils = nullptr;
 IPlayersApi* g_pPlayers = nullptr;
 IMenusApi* g_pMenus = nullptr;
 CEntitySystem* g_pEntitySystem = nullptr;
+
+// Optional borrowed Utils operation; the existing item-services path remains available.
+static SourceMM::ISmmPluginManager* giveManager = nullptr;
+static IGameGiveApi* giveApi = nullptr;
+static PluginId giveOwner = 0;
+static bool giveRunning = false;
+static bool giveStarted = false;
+static bool GiveOwnerRunning(PluginId owner)
+{
+    SourceMM::Pl_Status status = SourceMM::Pl_NotFound;
+    return owner > 0 && giveManager &&
+        giveManager->Query(owner, nullptr, &status, nullptr) && status == SourceMM::Pl_Running;
+}
+IGameGiveApi* ActiveGameGive()
+{
+    return giveRunning && GiveOwnerRunning(giveOwner) && giveApi && giveApi->Ready() ? giveApi : nullptr;
+}
+static void BindGameGive()
+{
+    if (giveApi) {
+        giveRunning = GiveOwnerRunning(giveOwner);
+        return;
+    }
+    int result = META_IFACE_FAILED;
+    PluginId owner = 0;
+    auto* api = static_cast<IGameGiveApi*>(g_SMAPI->MetaFactory(GAME_GIVE_INTERFACE, &result, &owner));
+    if (result == META_IFACE_OK && api && GiveOwnerRunning(owner) && api->Ready()) {
+        giveApi = api;
+        giveOwner = owner;
+        giveRunning = true;
+    }
+}
+void CS2AWPModes::OnPluginLoad(PluginId)
+{
+    if (giveStarted && !giveApi) BindGameGive();
+}
+void CS2AWPModes::OnPluginPause(PluginId id)
+{
+    if (id == giveOwner) giveRunning = false;
+}
+void CS2AWPModes::OnPluginUnpause(PluginId id)
+{
+    if (giveStarted && (!giveApi || id == giveOwner)) BindGameGive();
+}
+void CS2AWPModes::OnPluginUnload(PluginId id)
+{
+    if (id == giveOwner) {
+        giveApi = nullptr;
+        giveOwner = 0;
+        giveRunning = false;
+    }
+}
 
 // Note: g_pSchemaSystem, g_pSource2Server, g_pSource2GameClients are provided by SDK interfaces.a
 // We don't define them here to avoid multiple definition errors
@@ -120,6 +177,8 @@ void CS2AWPModes::Hook_ClientDisconnect(CPlayerSlot slot, ENetworkDisconnectionR
 bool CS2AWPModes::Load(PluginId id, ISmmAPI* ismm, char* error, size_t maxlen, bool late)
 {
     PLUGIN_SAVEVARS();
+    g_SMAPI->AddListener(this, this);
+    giveManager = static_cast<SourceMM::ISmmPluginManager*>(g_SMAPI->MetaFactory(MMIFACE_PLMANAGER, nullptr, nullptr));
 
     GET_V_IFACE_CURRENT(GetEngineFactory, g_pEngine, IVEngineServer2, INTERFACEVERSION_VENGINESERVER);
     GET_V_IFACE_CURRENT(GetEngineFactory, g_pSchemaSystem, ISchemaSystem, SCHEMASYSTEM_INTERFACE_VERSION);
@@ -240,6 +299,9 @@ void CS2AWPModes::AllPluginsLoaded()
         META_CONPRINTF("[CS2AWPModes] Warning: Failed to get IMenusApi interface (menus disabled)\n");
     }
 
+    giveStarted = true;
+    BindGameGive();
+
     // Get globals from Utils API
     gpGlobals = g_pUtils->GetCGlobalVars();
     g_pGameEventManager = g_pUtils->GetGameEventManager();
@@ -305,6 +367,11 @@ void CS2AWPModes::AllPluginsLoaded()
 
 bool CS2AWPModes::Unload(char* error, size_t maxlen)
 {
+    giveStarted = false;
+    giveRunning = false;
+    giveApi = nullptr;
+    giveOwner = 0;
+    giveManager = nullptr;
     // Unregister hooks
 #if METAMOD_PLAPI_VERSION >= 18
     disconnectHook_.reset();putHook_.reset();frameHook_.reset();

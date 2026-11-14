@@ -262,7 +262,10 @@ void ArenaPlayer::GiveWeapon(CsItem weapon)
     if (!pItemServices)
         return;
 
-    pItemServices->GiveNamedItem(weaponName);
+    if (auto* api = ActiveGameGive())
+        api->GiveNamedItem(pItemServices, weaponName, 0, nullptr, false, nullptr);
+    else
+        pItemServices->GiveNamedItem(weaponName);
 }
 
 void ArenaPlayer::GiveArmor(bool helmet)
