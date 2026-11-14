@@ -35,7 +35,7 @@ class CGameRules;
 // cs2-menus-new API
 #include <menus.h>
 
-#define PLUGIN_VERSION "1.0.2-api18"
+#define PLUGIN_VERSION "1.0.3-schema-health"
 
 // Global pointers
 extern IVEngineServer2* g_pEngine;
@@ -166,13 +166,11 @@ CsItem GetWeaponFromName(const char* name);
 #define OFFSET_ITEM_SERVICES    0x10F0
 #define OFFSET_ARMOR_VALUE      0x1538
 #define OFFSET_HAS_HELMET       0x40
-#define OFFSET_HEALTH           0x344
 #define OFFSET_CLAN_NAME        0x7F0
 #else
 #define OFFSET_ITEM_SERVICES    0x10F0
 #define OFFSET_ARMOR_VALUE      0x1538
 #define OFFSET_HAS_HELMET       0x40
-#define OFFSET_HEALTH           0x344
 #define OFFSET_CLAN_NAME        0x7F0
 #endif
 

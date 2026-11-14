@@ -306,8 +306,7 @@ void ArenaPlayer::SetHealth(int health)
         return;
 
     // Set health
-    int* pHealth = (int*)((uintptr_t)pawn + OFFSET_HEALTH);
-    *pHealth = health;
+    pawn->m_iHealth() = health;
     g_pUtils->SetStateChanged((CBaseEntity*)pawn, "CBaseEntity", "m_iHealth");
 }
 
@@ -320,8 +319,7 @@ int ArenaPlayer::GetHealth() const
     if (!pawn)
         return 0;
 
-    int* pHealth = (int*)((uintptr_t)pawn + OFFSET_HEALTH);
-    return *pHealth;
+    return pawn->m_iHealth();
 }
 
 bool ArenaPlayer::IsAlive() const
