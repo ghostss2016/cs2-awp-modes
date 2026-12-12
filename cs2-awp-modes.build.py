@@ -27,6 +27,7 @@ for sdk_target in MMSPlugin.sdk_targets:
 
   binary.sources += [
     'src/glibc_compat.c',
+    os.path.join(sdk['path'], 'tier0_perproject', 'convar.cpp'),
     'src/main.cpp',
     'src/config.cpp',
     'src/weapon_model.cpp',
