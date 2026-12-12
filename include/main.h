@@ -36,7 +36,7 @@ class CGameRules;
 #include <menus.h>
 #include <game_give.h>
 
-#define PLUGIN_VERSION "1.0.4-game-give"
+#define PLUGIN_VERSION "1.1.0-team"
 
 // Global pointers
 extern IVEngineServer2* g_pEngine;

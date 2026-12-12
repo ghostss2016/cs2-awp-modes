@@ -98,7 +98,10 @@ bool LoadConfig(const char* path, ArenasConfig& config)
         }
         else if (currentSection == "AWPMode")
         {
-            if (key == "Mode") config.AWPMode.Mode = value;
+            if(key=="Interval") {int n=atoi(value.c_str()); if(n>=2 && n<=50) config.AWPMode.Interval=n;}
+            else if(key=="Gravity") {float n=atof(value.c_str()); if(n>=100 && n<=800) config.AWPMode.Gravity=n;}
+            else if(key=="Speed") {float n=atof(value.c_str()); if(n>=1 && n<=2) config.AWPMode.Speed=n;}
+            else if (key == "Mode") config.AWPMode.Mode = value;
             else if (key == "AllowScout") config.AWPMode.AllowScout = ParseBool(value);
             else if (key == "AllowDeagle") config.AWPMode.AllowDeagle = ParseBool(value);
             else if (key == "AllowKnife") config.AWPMode.AllowKnife = ParseBool(value);

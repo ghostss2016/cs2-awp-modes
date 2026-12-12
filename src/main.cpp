@@ -38,7 +38,7 @@ public:
 
     const char* GetAuthor() { return "K4ryuu (ported by Claude)"; }
     const char* GetName() { return "CS2 AWP Modes"; }
-    const char* GetDescription() { return "1v1 Arena system for CS2"; }
+    const char* GetDescription() { return "Team AWP rounds and 1v1 arenas"; }
     const char* GetURL() { return "https://github.com/KitsuneLab-Development/K4-Arenas"; }
     const char* GetLicense() { return "GPL-3.0"; }
     const char* GetVersion() { return PLUGIN_VERSION; }
@@ -156,20 +156,25 @@ SH_DECL_HOOK5_void(IServerGameClients, ClientDisconnect, SH_NOATTRIB, 0,
     CPlayerSlot, ENetworkDisconnectionReason, const char*, uint64, const char*);
 #endif
 
+#include "team.inc"
+
 // Hook handlers
 void CS2AWPModes::Hook_GameFrame(bool simulating, bool bFirstTick, bool bLastTick)
 {
+    if(Team::configured){if(simulating) Team::frame();return;}
     OnGameFrame(simulating, bFirstTick, bLastTick);
 }
 
 void CS2AWPModes::Hook_ClientPutInServer(CPlayerSlot slot, char const* pszName, int type, uint64 xuid)
 {
+    if(Team::configured) return;
     OnClientPutInServer(slot.Get());
 }
 
 void CS2AWPModes::Hook_ClientDisconnect(CPlayerSlot slot, ENetworkDisconnectionReason reason,
     const char* pszName, uint64 xuid, const char* pszNetworkID)
 {
+    if(Team::configured) return;
     OnClientDisconnect(slot.Get());
 }
 
@@ -204,6 +209,11 @@ bool CS2AWPModes::Load(PluginId id, ISmmAPI* ismm, char* error, size_t maxlen, b
         META_CONPRINTF("[CS2AWPModes] Warning: Failed to load config from %s, using defaults\n", configPath);
     }
 
+    if(g_Config.AWPMode.Mode=="awp_team"){
+        GET_V_IFACE_CURRENT(GetEngineFactory,g_pCVar,ICvar,CVAR_INTERFACE_VERSION);
+        Team::configured=true;
+        return true;
+    }
     if (g_Config.AWPMode.Mode != "awp_arena" && g_Config.AWPMode.Mode != "awp_rotation")
     {
         META_CONPRINTF("[CS2AWPModes] Unknown AWPMode '%s'; falling back to awp_arena\n",
@@ -313,6 +323,7 @@ void CS2AWPModes::AllPluginsLoaded()
         return;
     }
 
+    if(Team::configured){Team::init();return;}
     // Initialize events
     InitializeEvents();
 
@@ -352,6 +363,10 @@ void CS2AWPModes::AllPluginsLoaded()
 
 bool CS2AWPModes::Unload(char* error, size_t maxlen)
 {
+    if(Team::configured){
+        Team::reset();
+        if(GiveOwnerRunning(Team::utilsId)) g_pUtils->ClearAllHooks(g_PLID);
+    }
     giveStarted = false;
     giveRunning = false;
     giveApi = nullptr;
@@ -369,6 +384,7 @@ bool CS2AWPModes::Unload(char* error, size_t maxlen)
         SH_MEMBER(this, &CS2AWPModes::Hook_ClientDisconnect), true);
 #endif
 
+    if(Team::configured) return true;
     // Shutdown events
     ShutdownEvents();
 

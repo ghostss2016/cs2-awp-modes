@@ -70,6 +70,8 @@ struct GeneralSettings
 struct AWPModeSettings
 {
     // awp_arena: AWP-only ladder; awp_rotation: AWP + selected side rounds.
+    int Interval=5;
+    float Gravity=350.f, Speed=1.35f;
     std::string Mode = "awp_arena";
     bool AllowScout = false;
     bool AllowDeagle = false;
