@@ -22,6 +22,7 @@ IAdminApi* admin=nullptr;
 float gravity=0;
 bool headOnly=false, modified=false;
 std::array<bool,64> accelerated{};
+std::array<int,64> retryTick{};
 
 bool ready(){
     return enabled && GiveOwnerRunning(utilsId) && GiveOwnerRunning(playersId)
@@ -46,13 +47,14 @@ void restore(){
         else ConVarRefAbstract("sv_gravity").SetFloat(gravity);
         modified=false;
     }
-    if(active==Knife && g_pEntitySystem){
+    if(active==Knife && g_pEntitySystem && GiveOwnerRunning(utilsId) && g_pUtils->GetCEntitySystem()==g_pEntitySystem){
         for(int i=0;i<64;i++) if(accelerated[i]){
             auto* p=GetPlayerPawn(GetPlayerController(i));
             if(p && p->m_flVelocityModifier()>1.f) p->m_flVelocityModifier()=1.f;
         }
     }
     accelerated.fill(false);
+    retryTick.fill(0);
     active=Normal;
     live=false;
 }
@@ -79,7 +81,7 @@ void ballot(int slot,bool force=false){
     Menu menu;
     g_pMenus->SetTitleMenu(menu,force?ru::select:ru::vote);
     std::vector<Kind> items=force?std::vector<Kind>{Blind,Jump,Moon,Head,Knife,BlindMoon,Normal}:choices;
-    for(auto k:items) g_pMenus->AddItemMenu(menu,std::to_string(k),ru::names[k]);
+    for(auto k:items) g_pMenus->AddItemMenu(menu,std::to_string(k).c_str(),ru::names[k]);
     g_pMenus->SetExitMenu(menu,true);
     g_pMenus->SetCallback(menu,[id,items,force,stamp=epoch](const char* key,const char*,int item,int who){
         if(!ready() || !live || stamp!=epoch || !key || item<0 || item>=7 || human(who)!=id) return;
@@ -188,10 +190,12 @@ void frame(){
                 if(w && w->GetClassname() && !strstr(w->GetClassname(),"knife")
                    && !strstr(w->GetClassname(),"bayonet")) {strip=true; break;}
             }
-            if(strip || !list->Count()){
+            if((strip || !list->Count()) && globals->tickcount>=retryTick[i]){
+                retryTick[i]=globals->tickcount+16;
                 auto* api=ActiveGameGive();
-                if(!api) continue;
+                if(!api){restore();return;}
                 if(strip) g_pPlayers->RemoveWeapons(i);
+                if(!p->m_pItemServices()) continue;
                 api->GiveNamedItem(p->m_pItemServices(),"weapon_knife",0,nullptr,false,nullptr);
             }
             accelerated[i]=true;
